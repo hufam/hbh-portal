@@ -16,7 +16,7 @@ if (typeof BroadcastChannel !== 'undefined') {
 }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
-import { modules, moduleUrl } from './menu-config.js?v=20261205'
+import { modules, moduleUrl } from './menu-config.js?v=20261205-production1'
 let selectedCompany = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
 const supportMode = new URLSearchParams(location.search).get('support') === '1'
