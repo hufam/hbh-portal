@@ -1,4 +1,4 @@
-// NEXT ERP WEB ERP 통합 포털 V2 — Supabase Auth + DB 메뉴
+// HBH ERP WEB ERP 통합 포털 V2 — Supabase Auth + DB 메뉴
 // 기존 업무별 고정 탭 이름을 유지합니다.
 window.name = 'next_erp_portal'
 // 비밀번호관리의 복귀 요청에만 응답합니다. 메뉴 실행/탭 관리에는 영향이 없습니다.
@@ -16,7 +16,7 @@ if (typeof BroadcastChannel !== 'undefined') {
 }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
-import { modules, moduleUrl } from './menu-config.js?v=20261125-2'
+import { modules, moduleUrl } from './menu-config.js?v=20261205'
 let selectedCompany = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
 const supportMode = new URLSearchParams(location.search).get('support') === '1'
@@ -61,13 +61,13 @@ function showLogin(message = '') {
   passwordChangeButton.hidden = true
   userLabel.textContent = ''
   document.querySelector('#company-select').hidden = true
-  document.title = publicCompanyName || 'NEXT ERP'
-  document.querySelector('#portal-company-name').textContent = publicCompanyName || 'NEXT ERP'
+  document.title = publicCompanyName || 'HBH ERP'
+  document.querySelector('#portal-company-name').textContent = publicCompanyName || 'HBH ERP'
   authPanel.hidden = false
   if (supportMode) { authPanel.textContent = message || '시스템관리에서 ERP 접속을 다시 실행하십시오.'; return }
   authPanel.innerHTML = `
     <div class="login-card">
-      <div class="login-brand">NEXT ERP</div>
+      <div class="login-brand">HBH ERP</div>
       <h2>ERP 로그인</h2>
       <p>${scopedCode ? "등록된 사번으로 로그인하십시오." : "등록된 회사코드와 사번으로 로그인하십시오."}</p>
       <form id="login-form">

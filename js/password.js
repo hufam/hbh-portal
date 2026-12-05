@@ -27,7 +27,7 @@ function message(text, error = false) {
   el.classList.toggle('error', error)
 }
 function frame(title, body) {
-  panel.innerHTML = `<div class="login-brand">NEXT ERP</div><h2>${title}</h2>${body}<div class="message" id="password-message" role="status"></div>`
+  panel.innerHTML = `<div class="login-brand">HBH ERP</div><h2>${title}</h2>${body}<div class="message" id="password-message" role="status"></div>`
   panel.querySelectorAll('a[href="./index.html"]').forEach(a => a.href = portalUrl.href)
 }
 function resetRequest() {
