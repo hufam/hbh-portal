@@ -81,7 +81,7 @@ function showLogin(message = '') {
         <div class="password-entry"><a href="./password.html?mode=reset" target="next_erp_password_reset" rel="noopener">비밀번호관리</a></div>
         <div id="login-message" role="alert"></div>
       </form>
-      <div class="hbh-brand-mark"><strong>HBH</strong><span>Integrated Business Solutions</span><span class="hbh-brand-motto">SIMPLE IS BEST</span><span class="hbh-brand-owner">SMART SOLUTION</span></div>
+      
     </div>`
   if (scopedCode) document.querySelector('#login-company-name').textContent = publicCompanyName || scopedCode
   document.querySelector('#login-message').textContent = message
