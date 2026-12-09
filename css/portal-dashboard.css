@@ -1,0 +1,60 @@
+/* Portal-only layout. Existing portal.css, password UI and module CSS stay unchanged. */
+body.portal-ready{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.portal-ready .top{flex:0 0 auto}
+body.portal-ready .top-inner{max-width:none;min-height:58px;padding:9px 20px}
+body.portal-ready .top-inner h1{font-size:21px;margin:0}
+body.portal-ready .top-inner p{display:none}
+body.portal-ready #portal-main{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0}
+body.portal-ready #portal-status:not(:empty){flex:0 0 auto;margin:0;padding:8px 16px;background:#fff}
+#portal-content{flex:1;min-height:0;min-width:0}
+.portal-workspace{display:grid;grid-template-columns:222px minmax(0,1fr);height:100%;min-height:0}
+.portal-workspace.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+.portal-workspace.sidebar-collapsed #portal-sidebar{display:none}
+#portal-sidebar{background:#fff;border-right:1px solid #dbe3ec;overflow:auto;min-height:0;padding:12px 10px;scrollbar-width:thin}
+.sidebar-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 8px}
+.sidebar-heading h2{font-size:14px;margin:0;color:#526779}
+#sidebar-collapse,.workspace-toolbar button{font:inherit;font-size:12px;background:white;border:1px solid #cbd8e5;color:#24537b;border-radius:5px;cursor:pointer;padding:6px 9px;white-space:nowrap}
+#sidebar-collapse{font-size:18px;line-height:1;padding:3px 8px}
+.workspace-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.dashboard-menu{display:block;width:100%;min-height:39px;text-align:left;padding:9px 12px;border:1px solid #b6cee5;border-radius:6px;background:#e7f0fa;color:#123d63;font:inherit;font-weight:700;cursor:pointer;margin-bottom:12px}
+.dashboard-menu:disabled{opacity:.5;cursor:not-allowed}
+.dashboard-menu[aria-current="page"]{background:#123d63;color:white;border-color:#123d63}
+#portal-sidebar .groups{display:flex;flex-direction:column;gap:3px}
+#portal-sidebar .group{background:transparent;border:0;border-bottom:1px solid #e4ebf2;border-radius:0;padding:0 0 5px;box-shadow:none}
+#portal-sidebar .group summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700;color:#32465a;cursor:pointer;padding:10px 8px;border-radius:5px}
+#portal-sidebar .group summary::-webkit-details-marker{display:none}
+#portal-sidebar .group summary::after{content:'›';font-size:16px;line-height:1;color:#61768a}
+#portal-sidebar .group[open] summary::after{transform:rotate(90deg)}
+#portal-sidebar .group summary:hover{background:#edf3f9}
+#portal-sidebar .items{display:grid;gap:2px;padding:0 0 2px 6px}
+#portal-sidebar .item{min-height:33px;padding:7px 8px;border:0;border-radius:4px;background:transparent;font-size:13px}
+#portal-sidebar .item.active{color:#233d56}
+#portal-sidebar .item.active:hover,#portal-sidebar .item.active:focus-visible{background:#e7f0fa}
+#portal-sidebar .item .status{font-size:11px;color:#758799}
+.dashboard-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;background:#f3f6fa}
+.workspace-toolbar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:white;border-bottom:1px solid #dbe3ec;flex:0 0 auto}
+.workspace-toolbar h2{font-size:15px;margin:0;color:#123d63}
+.workspace-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+#dashboard-frames{display:grid;grid-template-columns:minmax(0,1fr);flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+#dashboard-frames.dual{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 4px;background:#dbe3ec}
+.dashboard-frame{display:block;width:100%;height:100%;min-width:0;min-height:0;border:0;background:#f3f6fa}
+.dashboard-choice{display:flex;align-items:center;gap:9px;min-height:34px;padding:7px 8px;border-radius:4px;color:#233d56;font-size:13px;cursor:pointer}
+.dashboard-choice:hover{background:#e7f0fa}
+.dashboard-choice input{margin:0;accent-color:#123d63;width:15px;height:15px;flex:none}
+.dashboard-choice input:checked:disabled{opacity:1;cursor:default}
+.dashboard-choice-hint{padding:2px 8px 5px;color:#758799;font-size:11px}
+@media(max-width:1100px){#dashboard-frames.dual{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(560px,1fr));overflow:auto;padding:0;gap:8px}}
+#dashboard-placeholder{flex:1;display:grid;place-content:center;text-align:center;padding:25px;color:#526779;font-size:14px}
+@media(max-width:700px){
+ body.portal-ready .top-inner{padding:9px 12px;gap:6px}
+ body.portal-ready .top-inner h1{font-size:17px}
+ body.portal-ready .top-right{gap:6px}
+ .portal-workspace{position:relative;grid-template-columns:minmax(0,1fr)}
+ #portal-sidebar{position:absolute;inset:0 auto 0 0;width:min(275px,85vw);z-index:2;box-shadow:4px 0 15px #172b4430}
+ .workspace-toolbar{padding:6px 8px;gap:6px}
+ .workspace-toolbar h2{font-size:14px}
+ .workspace-toolbar button{font-size:11px;padding:6px}
+}
+
+/* HBH footer and original menu sections retained. */
+body.portal-ready.hbh-brand-page{height:100dvh;min-height:0;overflow:hidden}body.portal-ready.hbh-brand-page>#portal-main{padding:0;min-height:0}body.portal-ready .hbh-brand-footer{min-height:0;padding:5px 20px;font-size:10px}body.portal-ready .hbh-footer-identity strong{font-size:22px}#portal-sidebar .group{margin:0}#portal-sidebar .group h3{font-size:13px;margin:0;padding:8px;border:0;color:#526779}#portal-sidebar .groups{column-count:initial}body.portal-ready .top-inner .header-legend{display:none}

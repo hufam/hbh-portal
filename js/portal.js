@@ -16,7 +16,7 @@ if (typeof BroadcastChannel !== 'undefined') {
 }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
-import { modules, moduleUrl } from './menu-config.js?v=20261205-production1'
+import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
 let selectedCompany = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
 const supportMode = new URLSearchParams(location.search).get('support') === '1'
@@ -39,6 +39,88 @@ const userLabel = document.querySelector('#user-label')
 const openedTabs = new Map()
 let client
 let authenticated = false
+const definitions=[['odashboard','operation','업무 Dashboard'],['mdashboard','management','경영 Dashboard']];
+const frames=document.querySelector('#dashboard-frames'),placeholder=document.querySelector('#dashboard-placeholder');
+const frameMap=new Map(definitions.map(([id,key])=>[id,document.querySelector(`#dashboard-${key}-frame`)]));
+let dashboards=new Map(),selected=new Set(),choices=new Map();
+const version=Date.now().toString(36);
+function clearDashboards() {
+  for (const frame of frameMap.values()) {
+    frame.hidden = true
+    frame.removeAttribute('src')
+  }
+  dashboards.clear(); selected.clear(); choices.clear()
+  frames.hidden = true
+  placeholder.hidden = false
+  placeholder.textContent = 'Dashboard를 준비하고 있습니다.'
+}
+function renderDashboards() {
+  if (!authenticated) return
+  frames.hidden = !selected.size
+  frames.classList.toggle('dual', selected.size === 2)
+  placeholder.hidden = !!selected.size
+  placeholder.textContent = '접근 가능한 Dashboard가 없습니다.'
+  for (const [id, frame] of frameMap) {
+    const row = dashboards.get(id), show = !!row && selected.has(id)
+    frame.hidden = !show
+    if (!row) frame.removeAttribute('src')
+    if (show) {
+      const url = new URL(row.web_url)
+      url.searchParams.set('_portal_v', version)
+      if (frame.getAttribute('src') !== url.href) frame.src = url.href
+    }
+    const choice = choices.get(id)
+    if (choice) {
+      choice.checked = show
+      choice.disabled = show && selected.size === 1
+    }
+  }
+}
+function setDashboards(rows) {
+  dashboards = new Map(rows.filter(r => frameMap.has(r.menu_code) && r.web_enabled_yn === 'Y').map(r => [r.menu_code, r]))
+  selected = new Set([...selected].filter(id => dashboards.has(id)))
+  if (!selected.size && dashboards.size) selected.add(dashboards.has('odashboard') ? 'odashboard' : 'mdashboard')
+  choices.clear()
+  if (dashboards.size) {
+    const section = document.createElement('details')
+    section.className = 'group dashboard-group'
+    section.open = true
+    const heading = document.createElement('summary')
+    heading.textContent = 'Dashboard'
+    section.append(heading)
+    const list = document.createElement('div')
+    list.className = 'items'
+    for (const [id, , label] of definitions) {
+      if (!dashboards.has(id)) continue
+      const wrapper = document.createElement('label')
+      wrapper.className = 'dashboard-choice'
+      const choice = document.createElement('input')
+      choice.type = 'checkbox'
+      choice.addEventListener('change', () => {
+        if (!authenticated) return
+        if (choice.checked) selected.add(id)
+        else if (selected.size > 1) selected.delete(id)
+        renderDashboards()
+      })
+      wrapper.append(choice, document.createTextNode(label))
+      list.append(wrapper)
+      choices.set(id, choice)
+    }
+    if (dashboards.size > 1) {
+      const hint = document.createElement('small')
+      hint.className = 'dashboard-choice-hint'
+      hint.textContent = '복수 선택 가능'
+      list.append(hint)
+    }
+    section.append(list)
+    root.append(section)
+  }
+  renderDashboards()
+}
+const workspace=document.querySelector('.portal-workspace'),expand=document.querySelector('#sidebar-expand'),collapse=document.querySelector('#sidebar-collapse'),toolbar=document.querySelector('.workspace-toolbar');
+function setSidebar(collapsed){workspace.classList.toggle('sidebar-collapsed',collapsed);toolbar.hidden=!collapsed;expand.hidden=!collapsed;expand.setAttribute('aria-expanded',String(!collapsed));}
+collapse.addEventListener('click',()=>setSidebar(true));expand.addEventListener('click',()=>setSidebar(false));
+
 
 function setStatus(message, isError = false) {
   status.textContent = message
@@ -54,6 +136,7 @@ updateMode()
 
 function showLogin(message = '') {
   authenticated = false
+  clearDashboards();document.body.classList.remove('portal-ready');
   selectedCompany = null
   root.replaceChildren()
   document.querySelector('#portal-content').hidden = true
@@ -124,7 +207,7 @@ function renderMenus(rows) {
   root.replaceChildren()
   const grouped = new Map()
   for (const row of rows) {
-    if (!row.web_group) continue
+    if (!row.web_group || frameMap.has(row.menu_code)) continue
     if (!grouped.has(row.web_group)) grouped.set(row.web_group, [])
     grouped.get(row.web_group).push(row)
   }
@@ -135,9 +218,10 @@ function renderMenus(rows) {
     return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.localeCompare(b, 'ko')
   })
   for (const groupName of names) {
-    const section = document.createElement('section')
+    const section = document.createElement('details')
     section.className = 'group'
-    const heading = document.createElement('h3')
+    section.open = groupName === names[0]
+    const heading = document.createElement('summary')
     heading.textContent = groupName
     section.append(heading)
     const list = document.createElement('div')
@@ -178,6 +262,7 @@ function renderMenus(rows) {
     section.append(list)
     root.append(section)
   }
+  setDashboards(rows);
   setStatus(rows.length ? '' : '접근 가능한 WEB 업무 메뉴가 없습니다.')
 }
 
@@ -193,6 +278,7 @@ async function loadPortal() {
   if (supportMode) { const {error: auditError} = await client.rpc('rpc_support_enter',{p_company_id:allowedCompany.company_id}); if (auditError) throw auditError }
   const scopedCompanies = [allowedCompany]
   authenticated = true
+  document.body.classList.add('portal-ready');setSidebar(matchMedia('(max-width:700px)').matches);
   authPanel.hidden = true
   document.querySelector('#portal-content').hidden = false
   logoutButton.hidden = false
@@ -209,6 +295,7 @@ async function loadPortal() {
   async function selectCompany() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
     selectedCompany = company
+    clearDashboards();
     root.replaceChildren()
     userLabel.textContent = '사원정보 확인 중'
     document.title = company.company_name
