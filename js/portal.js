@@ -238,7 +238,7 @@ function renderMenus(rows) {
       label.textContent = row.menu_name
       const state = document.createElement('span')
       state.className = 'status'
-      state.textContent = enabled ? '열기 ↗' : '개발예정'
+      state.textContent = enabled ? '↗' : '개발예정'
       el.append(label, state)
       el.addEventListener('click', () => {
         if (!authenticated) { showLogin('로그인 세션이 종료되었습니다.'); return }
