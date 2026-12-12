@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HBH ERP | KAKAO SHARE 기술 TEST</title>
+<style>
+:root{font-family:system-ui,'Malgun Gothic',sans-serif;color:#172b43;background:#f3f5f8;line-height:1.5}*{box-sizing:border-box}body{margin:0}main{max-width:740px;margin:32px auto;padding:0 16px}header{border-bottom:2px solid #284c70;padding-bottom:14px;margin-bottom:16px}h1{font-size:23px;margin:0}h2{font-size:16px;margin:0 0 14px}p{margin:6px 0}section{background:white;border:1px solid #dce2e9;border-radius:10px;padding:18px;margin:14px 0}label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}input,textarea{width:100%;border:1px solid #aebbc9;border-radius:5px;padding:10px;font:inherit;color:inherit}textarea{resize:vertical;min-height:120px}textarea#note{min-height:64px}button{border:1px solid #aebbc9;border-radius:5px;padding:9px 15px;background:#fff;color:#172b43;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #2469ae;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.primary{background:#234a70;border-color:#234a70;color:white}.kakao{background:#fee500;border-color:#fee500;color:#392020}small,.muted{color:#536579;font-size:13px}.warning{background:#fff7da;padding:10px;border-radius:5px;font-size:13px}.status{margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#284c70}.status.error{color:#a22020}.status.ok{color:#216b46}.preview{background:#b5cadb;padding:15px;border-radius:8px}.bubble{background:white;padding:14px;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:40px}.preview-label{font-size:12px;color:#394d61;margin-bottom:6px}.link-preview{border-top:1px solid #ddd;margin-top:10px;padding-top:10px;text-align:center;font-size:13px;color:#284c70}.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px}.meta strong.over{color:#a22020}footer{font-size:12px;color:#536579;margin-bottom:30px}@media(max-width:480px){main{margin:16px auto}section{padding:14px}h1{font-size:20px}.actions button{flex:1 1 auto}}
+</style>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous" defer></script>
+</head>
+<body>
+<main>
+<header><h1>HBH ERP · KAKAO SHARE 기술 TEST</h1><p class="muted">V0.1 | PC / 모바일 WEB · 독립 테스트</p></header>
+<p class="warning">실제 고객정보를 입력하지 마십시오. 이 페이지는 가상 DATA만 사용하며 ERP DB, 로그인, 업무 등록 및 자동 송부 기능과 연결되지 않습니다.</p>
+<section>
+<h2>1. SDK 초기화</h2>
+<label for="key">JavaScript 키 (Default JS Key)</label>
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="카카오 Developers의 JavaScript 키만 입력">
+<p class="muted">REST API 키, 어드민 키 및 인증 토큰은 입력하지 마십시오. 키는 저장하지 않습니다.</p>
+<p class="muted">현재 접속 Origin: <strong id="origin"></strong></p>
+<div class="actions"><button id="init" class="primary" type="button" disabled>SDK 초기화</button></div>
+<p class="status" id="sdk-status" role="status" aria-live="polite">SDK 로딩 확인 중...</p>
+</section>
+<section>
+<h2>2. 보고내용 자동작성 및 미리보기</h2>
+<label for="message">보고내용 (가상 DATA)</label>
+<textarea id="message" rows="7" spellcheck="false"></textarea>
+<label for="note">추가내용 / 특이사항</label>
+<textarea id="note" rows="2" placeholder="필요한 경우만 입력"></textarea>
+<div class="meta"><span>텍스트 템플릿 최대 200자</span><strong id="count"></strong></div>
+<label for="link">ERP 연결 주소</label>
+<input id="link" type="url" spellcheck="false" autocomplete="off">
+<p class="muted">등록한 https://hufam.github.io 도메인의 ERP 포털 주소만 허용합니다. 실제 주문 상세 연결은 후속 개발 대상입니다.</p>
+<div class="preview" style="margin-top:14px"><div class="preview-label">카카오톡 메시지 예상 형태 (실제 화면과 차이 가능)</div><div class="bubble"><span id="preview"></span><div class="link-preview">HBH ERP 열기</div></div></div>
+<div class="actions"><button id="reset" type="button">예제 복원</button><button id="copy" type="button">메시지 복사</button><button id="share" class="kakao" type="button" disabled>카카오톡 공유</button></div>
+<p id="share-status" class="status" role="status" aria-live="polite"></p>
+</section>
+<footer>공유 버튼은 카카오톡 공유 화면을 요청합니다. 실제 전송 여부는 테스트 단체방에서 직접 확인하십시오. 공유 성공 웹훅 및 이력 DB는 본 TEST에 포함되지 않습니다.</footer>
+</main>
+<script>
+'use strict';
+const ALLOWED_ORIGIN = 'https://hufam.github.io';
+const LIMIT = 200;
+const SAMPLE = '【HBH ERP 고객주문 접수 TEST】\n고객사: 테스트 고객사\n고객주문번호: TEST-PO-001\n품목: 2종 / 수량: 50 EA\n공급가액: 1,250,000원\n납기: 2026.12.18\nERP 등록완료 (가상 DATA)';
+const $ = id => document.getElementById(id);
+let initialized = false;
+const defaultLink = location.origin === ALLOWED_ORIGIN ? new URL('./', location.href).href : ALLOWED_ORIGIN + '/hbh-portal/';
+function setStatus(id, message, type = '') {
+  const el = $(id); el.textContent = message; el.className = 'status' + (type ? ' ' + type : '');
+}
+function finalText() {
+  const base = $('message').value.trim();
+  const note = $('note').value.trim();
+  return base + (note ? '\n\n특이사항: ' + note : '');
+}
+function checkedLink() {
+  try {
+    const url = new URL($('link').value.trim());
+    if (url.origin === ALLOWED_ORIGIN && !url.username && !url.password && !url.search && !url.hash) return url.href;
+  } catch (_) { /* invalid input */ }
+  return null;
+}
+function render() {
+  const text = finalText();
+  const n = text.length;
+  $('preview').textContent = text || '(내용 없음)';
+  $('count').textContent = n + ' / ' + LIMIT;
+  $('count').className = n > LIMIT ? 'over' : '';
+  $('copy').disabled = !text;
+  $('share').disabled = !initialized || location.origin !== ALLOWED_ORIGIN || !$('message').value.trim() || n > LIMIT || !checkedLink();
+}
+function restoreSample() {
+  $('message').value = SAMPLE; $('note').value = ''; $('link').value = defaultLink;
+  setStatus('share-status', ''); render();
+}
+$('origin').textContent = location.origin;
+restoreSample();
+for (const id of ['message','note','link']) $(id).addEventListener('input', () => { setStatus('share-status', ''); render(); });
+$('reset').addEventListener('click', restoreSample);
+window.addEventListener('load', () => {
+  if (location.origin !== ALLOWED_ORIGIN) {
+    setStatus('sdk-status', '등록한 HTTPS 도메인에서 페이지를 열어야 합니다. 로컬 파일에서는 공유할 수 없습니다.', 'error'); return;
+  }
+  if (!window.Kakao || typeof Kakao.init !== 'function' || !Kakao.Share || typeof Kakao.Share.sendDefault !== 'function') {
+    setStatus('sdk-status', 'SDK 로드 실패. 네트워크/보안 설정 확인 후 새로고침하십시오.', 'error'); return;
+  }
+  $('init').disabled = false;
+  setStatus('sdk-status', 'SDK 로드 완료. JavaScript 키를 입력하고 초기화하십시오.');
+});
+$('init').addEventListener('click', () => {
+  const key = $('key').value.trim();
+  if (!/^[a-fA-F0-9]{32}$/.test(key)) { setStatus('sdk-status', '32자리 JavaScript 키를 확인하십시오.', 'error'); return; }
+  try {
+    if (Kakao.isInitialized()) throw new Error('페이지를 새로고침 후 다시 초기화하십시오.');
+    Kakao.init(key);
+    initialized = Kakao.isInitialized();
+    if (!initialized) throw new Error('SDK 초기화 실패');
+    $('key').value = ''; $('key').disabled = true; $('init').disabled = true;
+    setStatus('sdk-status', 'SDK 초기화 완료. 실제 API 권한 및 도메인은 공유 TEST에서 확인됩니다.', 'ok');
+  } catch (_) { initialized = false; setStatus('sdk-status', '초기화 실패. JavaScript 키 및 도메인 설정을 확인하고 필요시 새로고침하십시오.', 'error'); }
+  render();
+});
+$('share').addEventListener('click', () => {
+  const text = finalText(), url = checkedLink();
+  if (!initialized || location.origin !== ALLOWED_ORIGIN || !$('message').value.trim() || text.length > LIMIT || !url) { render(); return; }
+  try {
+    // 사용자 클릭 이벤트 안에서 동기 호출: 팝업 차단 최소화.
+    Kakao.Share.sendDefault({objectType: 'text', text, link: {webUrl: url, mobileWebUrl: url}, buttonTitle: 'HBH ERP 열기'});
+    setStatus('share-status', '공유 요청 호출 완료 (전송 완료 아님). 카카오톡에서 테스트 단체방을 선택하고 직접 전송을 확인하십시오.');
+  } catch (_) { setStatus('share-status', '공유 요청 실패. 팝업 허용, 키 및 도메인 설정을 확인하십시오.', 'error'); }
+});
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(finalText()); setStatus('share-status', '메시지 복사 완료 (카카오톡 전송 아님).', 'ok'); }
+  catch (_) { setStatus('share-status', '복사 실패. 미리보기의 내용을 직접 선택해 복사하십시오.', 'error'); }
+});
+</script>
+</body>
+</html>
