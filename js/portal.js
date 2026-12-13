@@ -1,8 +1,8 @@
 // HBH ERP WEB ERP 통합 포털 V2 — Supabase Auth + DB 메뉴
 // 기존 업무별 고정 탭 이름을 유지합니다.
-window.name = 'next_erp_portal'
+window.name = new URLSearchParams(location.search).get('support') === '1' ? 'hbh_support_'+(new URLSearchParams(location.search).get('request')||'').replace(/[^a-zA-Z0-9_]/g,'_') : 'next_erp_portal'
 // 비밀번호관리의 복귀 요청에만 응답합니다. 메뉴 실행/탭 관리에는 영향이 없습니다.
-if (typeof BroadcastChannel !== 'undefined') {
+if (window.name === 'next_erp_portal' && typeof BroadcastChannel !== 'undefined') {
   const portalReturnChannel = new BroadcastChannel('next_erp_portal_return')
   portalReturnChannel.onmessage = event => {
     const { type, requestId } = event.data || {}
@@ -20,6 +20,33 @@ import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
 let selectedCompany = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
 const supportMode = new URLSearchParams(location.search).get('support') === '1'
+const supportRequest = new URLSearchParams(location.search).get('request') || ''
+const validSupportRequest = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(supportRequest)
+let supportTimer, supportChecking = false, supportGeneration = 0
+function closeOpenedTabs() {
+  for (const tab of openedTabs.values()) { try { if (!tab.closed) tab.close() } catch {} }
+  openedTabs.clear()
+}
+function supportRow(rows) {
+  return validSupportRequest && scopedCode && (rows || []).find(c => c.request_id === supportRequest && c.company_code === scopedCode && ['SUPPORT_READ','SUPPORT_WRITE'].includes(c.user_role) && Date.parse(c.expires_at) > Date.now())
+}
+function lockSupport(message) { closeOpenedTabs(); showLogin(message) }
+async function checkSupport() {
+  if (!supportMode || !authenticated || supportChecking) return false
+  const generation = supportGeneration, company = selectedCompany
+  if (!company) return false
+  if (Date.parse(company.expires_at) <= Date.now()) { lockSupport('유지보수 허용기간이 만료되었습니다.'); return false }
+  supportChecking = true
+  try {
+    const {data,error} = await client.rpc('rpc_support_company_list')
+    if (generation !== supportGeneration || !authenticated) return false
+    const current = !error && supportRow(data)
+    if (!current || String(current.company_id)!==String(company.company_id) || current.user_role!==company.user_role) { lockSupport('유지보수 권한이 종료되었거나 확인할 수 없습니다.'); return false }
+    return true
+  } catch { if(generation===supportGeneration)lockSupport('유지보수 권한을 확인할 수 없습니다.'); return false }
+  finally { supportChecking = false }
+}
+window.addEventListener('focus',()=>{if(supportMode)void checkSupport()})
 const validCompany = /^[A-Z0-9]{1,64}$/.test(requestedCompany)
 const scopedCode = validCompany ? requestedCompany : ''
 let publicCompanyName = ''
@@ -154,6 +181,7 @@ updateMode()
 
 function showLogin(message = '') {
   authenticated = false
+  ++supportGeneration; clearInterval(supportTimer); supportTimer = undefined
   clearDashboards();document.body.classList.remove('portal-ready');
   selectedCompany = null
   root.replaceChildren()
@@ -262,6 +290,7 @@ function renderMenus(rows) {
       el.append(label, state)
       el.addEventListener('click', () => {
         if (!authenticated) { showLogin('로그인 세션이 종료되었습니다.'); return }
+        if(supportMode && Date.parse(selectedCompany?.expires_at)<=Date.now()){lockSupport('유지보수 허용기간이 만료되었습니다.');return}
         if (!enabled) {
           document.querySelector('#planned-title').textContent = row.menu_name
           document.querySelector('#planned-dialog').showModal()
@@ -271,7 +300,7 @@ function renderMenus(rows) {
         let url
         try { url = new URL(row.web_url) } catch { setStatus('등록된 WEB 주소가 올바르지 않습니다.', true); return }
         if (url.protocol !== 'https:') { setStatus('HTTPS 주소만 실행할 수 있습니다.', true); return }
-        if (matchMedia('(max-width: 700px)').matches) { location.assign(url.href); return }
+        if (!supportMode && matchMedia('(max-width: 700px)').matches) { location.assign(url.href); return }
         const tabName = (supportMode ? 'next_erp_support_' : 'next_erp_') + selectedCompany.company_id + '_' + String(row.menu_code).replace(/[^a-zA-Z0-9_]/g, '_')
         const tab = window.open(url.href, tabName)
         if (tab) { openedTabs.set(tabName, tab); tab.focus() }
@@ -287,21 +316,29 @@ function renderMenus(rows) {
 }
 
 async function loadPortal() {
+  const generation = supportGeneration
   const { data: { user }, error: userError } = await client.auth.getUser()
   if (userError || !user) { showLogin(); return }
-  const { data: companies, error } = await client.rpc('rpc_my_company_list')
+  const { data: companies, error } = await client.rpc(supportMode ? 'rpc_support_company_list' : 'rpc_my_company_list')
   if (error) throw error
-  const loginCompany = supportMode ? String(companies?.find(c => c.company_code === scopedCode && c.user_role === 'SYSTEM_ADMIN')?.company_id || '') : sessionStorage.getItem('next_erp_login_company')
-  if (!loginCompany || (!supportMode && scopedCode && sessionStorage.getItem(companyLoginKey) !== scopedCode)) { showLogin(); return }
-  const allowedCompany = companies?.find(c => String(c.company_id) === loginCompany)
-  if (!allowedCompany) { sessionStorage.removeItem('next_erp_login_company'); sessionStorage.removeItem(companyLoginKey); showLogin('접근 가능한 회사가 없습니다.'); return }
-  if (supportMode) { const {error: auditError} = await client.rpc('rpc_support_enter',{p_company_id:allowedCompany.company_id}); if (auditError) throw auditError }
+  if(supportMode && generation!==supportGeneration)return
+  let allowedCompany
+  if (supportMode) {
+    allowedCompany = supportRow(companies)
+    if (!allowedCompany) { lockSupport('유효한 유지보수 접근권한이 없습니다. 시스템관리에서 확인하십시오.'); return }
+  } else {
+    const loginCompany = sessionStorage.getItem('next_erp_login_company')
+    if (!loginCompany || (scopedCode && sessionStorage.getItem(companyLoginKey) !== scopedCode)) { showLogin(); return }
+    allowedCompany = companies?.find(c => String(c.company_id) === loginCompany)
+    if (!allowedCompany) { sessionStorage.removeItem('next_erp_login_company'); sessionStorage.removeItem(companyLoginKey); showLogin('접근 가능한 회사가 없습니다.'); return }
+  }
   const scopedCompanies = [allowedCompany]
   authenticated = true
   document.body.classList.add('portal-ready');setSidebar(matchMedia('(max-width:700px)').matches);
   authPanel.hidden = true
   document.querySelector('#portal-content').hidden = false
   logoutButton.hidden = false
+  logoutButton.textContent = supportMode ? '유지보수 종료' : '로그아웃'
   passwordChangeButton.hidden = supportMode
   const picker = document.querySelector('#company-select')
   picker.replaceChildren()
@@ -322,7 +359,7 @@ async function loadPortal() {
     document.title = company.company_name
     document.querySelector('#portal-company-name').textContent = company.company_name
     // 인증 사용자와 선택 회사에 연결된 사원만 표시합니다.
-    if (supportMode) userLabel.textContent = '시스템관리자'
+    if (supportMode) userLabel.textContent = `유지보수 · ${company.user_role==='SUPPORT_WRITE'?'업무 수정':'조회 전용'} · 만료 ${new Date(company.expires_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})}`
     else {
     const profileTask = client.from('md_employee')
       .select('emp_no,emp_name').eq('company_id', company.company_id)
@@ -341,10 +378,11 @@ async function loadPortal() {
     if (selectedCompany !== company || !authenticated) return
     if (error) { setStatus('회사별 메뉴 조회 실패', true); return }
     const allowed = new Set((data || []).map(r => r.module_code))
-    renderMenus(modules.filter(m => allowed.has(m[0])).map(([id, name, group, ready = true], i) => ({menu_id:i, menu_code:id, menu_name:name, web_group:group, web_url:ready ? moduleUrl(id, company.company_id) + (supportMode ? '&support=1' : '') : null, web_enabled_yn:ready ? 'Y' : 'N', web_sort_order:i})))
+    renderMenus(modules.filter(m => allowed.has(m[0]) && (!supportMode || m[0]!=='employee')).map(([id, name, group, ready = true], i) => ({menu_id:i, menu_code:id, menu_name:name, web_group:group, web_url:ready ? moduleUrl(id, company.company_id) + (supportMode ? '&support=1&request='+encodeURIComponent(supportRequest) : '') : null, web_enabled_yn:ready ? 'Y' : 'N', web_sort_order:i})))
   }
   picker.onchange = () => { void selectCompany() }
   await selectCompany()
+  if (supportMode && authenticated) { clearInterval(supportTimer); supportTimer=setInterval(()=>{void checkSupport()},10000); void checkSupport() }
 }
 
 supportApprovalButton.addEventListener('click', () => {
@@ -370,8 +408,16 @@ passwordChangeButton.addEventListener('click', () => {
 logoutButton.addEventListener('click', async () => {
   logoutButton.disabled = true
   try {
-    const { error } = supportMode ? {error:null} : await client.auth.signOut()
-    if (error) throw error
+    if(supportMode) {
+      const note=window.prompt('유지보수 처리결과를 입력하십시오. 종료 후 접근권한이 회수됩니다.','')
+      if(note===null)return
+      if(!note.trim()||[...note.trim()].length>4000){setStatus('처리결과를 1~4,000자로 입력하십시오.',true);return}
+      const {error}=await client.rpc('rpc_support_request_end',{p_request_id:supportRequest,p_note:note.trim()})
+      if(error)throw error
+    } else {
+      const {error}=await client.auth.signOut()
+      if(error)throw error
+    }
     for (const tab of openedTabs.values()) {
       try { if (!tab.closed) tab.close() } catch { /* 브라우저가 차단할 수 있음 */ }
     }
@@ -395,7 +441,7 @@ async function initialize() {
   })
   // 다른 탭에서 로그아웃한 경우 포털을 잠급니다.
   client.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') { sessionStorage.removeItem('next_erp_login_company'); sessionStorage.removeItem(companyLoginKey); showLogin('로그인 세션이 종료되었습니다.') }
+    if (event === 'SIGNED_OUT') { if(supportMode)lockSupport('시스템관리자 로그인 세션이 종료되었습니다.'); else {sessionStorage.removeItem('next_erp_login_company'); sessionStorage.removeItem(companyLoginKey); showLogin('로그인 세션이 종료되었습니다.')} }
   })
   try { await lookupCompanyName(); await loadPortal() }
   catch (error) {
