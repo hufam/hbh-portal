@@ -35,6 +35,24 @@ const authPanel = document.querySelector('#auth-panel')
 const status = document.querySelector('#portal-status')
 const logoutButton = document.querySelector('#logout-button')
 const passwordChangeButton = document.querySelector('#password-change-button')
+const supportApprovalButton = document.querySelector('#support-approval-button')
+let supportCountGeneration = 0
+async function refreshSupportCount() {
+  const generation = ++supportCountGeneration
+  const company = selectedCompany
+  supportApprovalButton.hidden = true
+  if (!authenticated || supportMode || company?.user_role !== 'ADMIN') return
+  try {
+    const {data,error} = await client.rpc('rpc_support_request_query',{p_company_id:company.company_id})
+    if (generation !== supportCountGeneration || selectedCompany !== company || !authenticated) return
+    if (error) return
+    const count = (data || []).filter(r => r.status === 'PENDING').length
+    supportApprovalButton.textContent = count ? `유지보수관리 (${count})` : '유지보수관리'
+    supportApprovalButton.hidden = false
+  } catch { /* fail closed */ }
+}
+window.addEventListener('focus',()=>{void refreshSupportCount()})
+setInterval(()=>{if(!document.hidden)void refreshSupportCount()},30000)
 const userLabel = document.querySelector('#user-label')
 const openedTabs = new Map()
 let client
@@ -142,6 +160,8 @@ function showLogin(message = '') {
   document.querySelector('#portal-content').hidden = true
   logoutButton.hidden = true
   passwordChangeButton.hidden = true
+  supportApprovalButton.hidden = true
+  ++supportCountGeneration
   userLabel.textContent = ''
   document.querySelector('#company-select').hidden = true
   document.title = publicCompanyName || 'HBH ERP'
@@ -295,6 +315,7 @@ async function loadPortal() {
   async function selectCompany() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
     selectedCompany = company
+    void refreshSupportCount()
     clearDashboards();
     root.replaceChildren()
     userLabel.textContent = '사원정보 확인 중'
@@ -325,6 +346,16 @@ async function loadPortal() {
   picker.onchange = () => { void selectCompany() }
   await selectCompany()
 }
+
+supportApprovalButton.addEventListener('click', () => {
+  if (!authenticated || supportMode || selectedCompany?.user_role !== 'ADMIN' || supportApprovalButton.hidden) return
+  const url = new URL('./support-approval.html',location.href)
+  url.searchParams.set('company',selectedCompany.company_code)
+  const name = 'next_erp_support_approval_' + selectedCompany.company_id
+  const tab = window.open(url.href,name)
+  if(tab){openedTabs.set(name,tab);tab.focus()}
+  else setStatus('팝업이 차단되었습니다.',true)
+})
 
 passwordChangeButton.addEventListener('click', () => {
   if (!authenticated) { showLogin('로그인이 필요합니다.'); return }
