@@ -1,3 +1,4 @@
+import { returnToCompanyPortal } from './portal-return.js?v=20261213-29'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
 const $ = id => document.getElementById(id)
@@ -69,7 +70,9 @@ function backToAccount(){if(!busy)location.replace(accountUrl.href)}
 $('email-cancel').addEventListener('click',()=>{resetForm();backToAccount()})
 $('email-back').addEventListener('click',backToAccount)
 $('account-refresh').addEventListener('click',load)
-$('account-close').addEventListener('click',()=>{window.close();if(!window.closed)location.replace(portalUrl.href)})
+function returnAccountPortal(){if(!busy)returnToCompanyPortal(portalUrl,text=>say(text))}
+$('account-close').addEventListener('click',returnAccountPortal)
+$('account-return').addEventListener('click',e=>{e.preventDefault();if(emailMode)backToAccount();else returnAccountPortal()})
 $('email-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!emailMode||!profile||busy||signedOut||$('email-form').hidden)return
  const shown=profile, email=$('account-new-email').value.trim().toLowerCase(), password=$('account-current-password').value

@@ -1,3 +1,4 @@
+import { returnToCompanyPortal } from './portal-return.js?v=20261213-29'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
 
@@ -15,6 +16,11 @@ const recoveryLinkAtLoad = params.has('code') || params.get('type') === 'recover
   (location.hash.includes('type=recovery') && location.hash.includes('access_token='))
 let recovery = false
 let completed = false
+// Only the logged-in change screen participates; recovery behavior is unchanged.
+if (params.get('mode') === 'change') {
+  const link = document.querySelector('#password-portal-link')
+  if(link) {link.href=portalUrl.href;link.addEventListener('click',e=>{e.preventDefault();returnToCompanyPortal(portalUrl,text=>message(text))})}
+}
 
 function clearRecoveryUrl() {
   // 인증 링크의 토큰 및 복구 파라미터를 주소/방문기록에서 제거합니다.
@@ -28,7 +34,10 @@ function message(text, error = false) {
 }
 function frame(title, body) {
   panel.innerHTML = `<div class="login-brand">HBH ERP</div><h2>${title}</h2>${body}<div class="message" id="password-message" role="status"></div>`
-  panel.querySelectorAll('a[href="./index.html"]').forEach(a => a.href = portalUrl.href)
+  panel.querySelectorAll('a[href="./index.html"]').forEach(a => {
+    a.href = portalUrl.href
+    if(params.get('mode') === 'change') a.addEventListener('click',e=>{e.preventDefault();if(document.querySelector('#password-save')?.disabled)return;returnToCompanyPortal(portalUrl,text=>message(text))})
+  })
 }
 function resetRequest() {
   frame('비밀번호 등록 · 재등록', `<p>등록된 이메일로 비밀번호 재설정 링크를 보내드립니다. 메일의 링크로 본인확인 후 새 비밀번호를 설정하십시오.</p><form id="reset-request"><label for="reset-email">등록된 이메일</label><input id="reset-email" type="email" autocomplete="email" required><div class="actions"><a href="./index.html">취소</a><button class="primary" id="reset-send" type="submit">인증 메일 발송</button></div></form>`)
