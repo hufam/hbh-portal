@@ -58,3 +58,6 @@ body.portal-ready #portal-status:not(:empty){flex:0 0 auto;margin:0;padding:8px 
 
 /* HBH footer and original menu sections retained. */
 body.portal-ready.hbh-brand-page{height:100dvh;min-height:0;overflow:hidden}body.portal-ready.hbh-brand-page>#portal-main{padding:0;min-height:0}body.portal-ready .hbh-brand-footer{min-height:0;padding:5px 20px;font-size:10px}body.portal-ready .hbh-footer-identity strong{font-size:22px}#portal-sidebar .group{margin:0}#portal-sidebar .group h3{font-size:13px;margin:0;padding:8px;border:0;color:#526779}#portal-sidebar .groups{column-count:initial}body.portal-ready .top-inner .header-legend{display:none}
+
+/* Maintenance notice is a full-width flex row above the entire workspace. */
+#portal-support-banner{flex:0 0 auto;background:#173d60;color:#fff;padding:8px 16px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}

@@ -17,7 +17,7 @@ if (window.name === 'next_erp_portal' && typeof BroadcastChannel !== 'undefined'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
 import { mountAccountPopup } from './account-popup.js?v=20261213-32'
-import { mountSupportApproval } from './support-approval.js?v=20261213-31'
+import { mountSupportApproval } from './support-approval.js?v=20261213-33'
 import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
 let selectedCompany = null
 let portalUserId = null
@@ -26,6 +26,16 @@ const supportMode = new URLSearchParams(location.search).get('support') === '1'
 const supportRequest = new URLSearchParams(location.search).get('request') || ''
 const validSupportRequest = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(supportRequest)
 let supportTimer, supportChecking = false, supportGeneration = 0
+const supportBanner = document.querySelector('#portal-support-banner')
+function displaySupportBanner(company) {
+  supportBanner.hidden = !supportMode || !company
+  supportBanner.textContent = supportBanner.hidden ? '' : `유지보수 · ${company.user_role==='SUPPORT_WRITE'?'업무 수정':'조회 전용 (저장 차단)'} · ${new Date(company.expires_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})} 만료`
+  supportBanner.dataset.request = supportBanner.hidden ? '' : supportRequest
+}
+// Notification only: receiving pages must independently verify DB state.
+function notifySupportChange() {
+  try { const channel = new BroadcastChannel('hbh_support_changed_v1'); channel.postMessage({type:'SUPPORT_CHANGED'}); channel.close() } catch {}
+}
 function closeOpenedTabs() {
   for (const tab of openedTabs.values()) { try { if (!tab.closed) tab.close() } catch {} }
   openedTabs.clear()
@@ -188,6 +198,7 @@ function showLogin(message = '') {
   closeSupportApproval(false)
   closeAccountPopup(false)
   ++supportGeneration; clearInterval(supportTimer); supportTimer = undefined
+  displaySupportBanner(null)
   clearDashboards();document.body.classList.remove('portal-ready');
   selectedCompany = null
   root.replaceChildren()
@@ -360,6 +371,7 @@ async function loadPortal() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
     if(selectedCompany !== company){closeSupportApproval(false);closeAccountPopup(false)}
     selectedCompany = company
+    displaySupportBanner(company)
     void refreshSupportCount()
     clearDashboards();
     root.replaceChildren()
@@ -449,6 +461,7 @@ logoutButton.addEventListener('click', async () => {
       if(!note.trim()||[...note.trim()].length>4000){setStatus('처리결과를 1~4,000자로 입력하십시오.',true);return}
       const {error}=await client.rpc('rpc_support_request_end',{p_request_id:supportRequest,p_note:note.trim()})
       if(error)throw error
+      notifySupportChange()
     } else {
       const {error}=await client.auth.signOut()
       if(error)throw error
