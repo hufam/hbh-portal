@@ -61,3 +61,19 @@ body.portal-ready.hbh-brand-page{height:100dvh;min-height:0;overflow:hidden}body
 
 /* Maintenance notice is a full-width flex row above the entire workspace. */
 #portal-support-banner{flex:0 0 auto;background:#173d60;color:#fff;padding:8px 16px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+
+/* V34: Brand and support information move into the sidebar and native dialog. */
+#portal-sidebar{display:flex;flex-direction:column;overflow:hidden}
+#portal-sidebar .sidebar-heading{flex:0 0 auto}
+#portal-sidebar #groups{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+.sidebar-system-info{flex:0 0 auto;margin-top:8px;padding-top:9px;border-top:1px solid #dbe3ec}
+#system-info-button{display:flex;align-items:center;gap:8px;width:100%;min-height:37px;padding:7px 8px;border:0;border-radius:5px;background:#edf3f9;color:#123d63;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+#system-info-button:hover{background:#dce9f5}#system-info-button:focus-visible{outline:2px solid #2464a2;outline-offset:-2px}
+.system-info-brand{font-size:16px;font-weight:700;letter-spacing:.6px}.system-info-symbol{margin-left:auto;font-size:15px}
+#system-info-dialog{width:min(460px,94vw);max-height:85vh;max-height:85dvh;padding:0;border:1px solid #c9d8e6;border-radius:10px;color:#203044;background:white;box-shadow:0 12px 36px #173d6030;overflow:auto}
+#system-info-dialog::backdrop{background:#142b4266}
+.system-info-body{padding:24px;line-height:1.55;font-size:14px}
+.system-info-identity{display:flex;align-items:center;gap:15px;color:#123d63}.system-info-identity strong{font-size:36px;letter-spacing:1px;line-height:1}.system-info-identity span{font-size:12px;color:#526779;letter-spacing:.6px}
+.system-info-motto{margin:20px 0;padding:12px 0;border-block:1px solid #dbe3ec;color:#123d63;font-size:14px;font-weight:700;letter-spacing:.6px;text-align:center}
+.system-info-support h3{font-size:14px;margin:0 0 10px;color:#123d63}.system-info-support dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}.system-info-support dt{color:#526779}.system-info-support dd{margin:0;overflow-wrap:anywhere}.system-info-support a{color:#245580}.system-info-support a:focus-visible{outline:2px solid #2464a2;outline-offset:2px}
+@media(max-width:400px){.system-info-body{padding:16px}.system-info-identity{gap:10px}.system-info-identity strong{font-size:28px}}
