@@ -328,10 +328,11 @@ async function loadPortal() {
 
 passwordChangeButton.addEventListener('click', () => {
   if (!authenticated) { showLogin('로그인이 필요합니다.'); return }
-  const url = new URL('./password.html?mode=change', location.href)
-  if (scopedCode) url.searchParams.set('company', scopedCode)
-  const tab = window.open(url.href, 'next_erp_password_change')
-  if (tab) { openedTabs.set('next_erp_password_change', tab); tab.focus() }
+  if (supportMode || !selectedCompany) return
+  const url = new URL('./account.html', location.href)
+  url.searchParams.set('company', selectedCompany.company_code)
+  const tab = window.open(url.href, 'next_erp_my_account')
+  if (tab) { openedTabs.set('next_erp_my_account', tab); tab.focus() }
   else setStatus('팝업이 차단되었습니다. 브라우저의 새 탭 허용 설정을 확인하십시오.', true)
 })
 
