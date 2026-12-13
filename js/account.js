@@ -2,14 +2,24 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
 const $ = id => document.getElementById(id)
 const params = new URLSearchParams(location.search)
+const emailMode = params.get('mode') === 'email'
 const code = (params.get('company') || '').trim().toUpperCase()
 const portalUrl = new URL('./index.html', location.href)
 if (/^[A-Z0-9]{1,64}$/.test(code)) portalUrl.searchParams.set('company', code)
-$('account-return').href = portalUrl.href
+const accountUrl = new URL('./account.html', location.href)
+if (/^[A-Z0-9]{1,64}$/.test(code)) accountUrl.searchParams.set('company', code)
+const emailUrl = new URL(accountUrl.href); emailUrl.searchParams.set('mode', 'email')
+if (emailMode) {
+ document.title = 'HBH ERP | 이메일 변경'
+ document.querySelector('.top h1').textContent = '이메일 변경'
+ $('account-heading').textContent = '이메일 변경'
+ $('account-return').textContent = '내 계정관리로 돌아가기'
+}
+$('account-return').href = emailMode ? accountUrl.href : portalUrl.href
 const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})
 let profile = null, busy = false, requestedEmail = null, signedOut = false
 function say(text, error=false){ const el=$('account-message'); el.textContent=text; el.classList.toggle('error',error) }
-function setBusy(value){busy=value; for(const id of ['email-open','email-send','email-cancel','account-refresh']) $(id).disabled=value }
+function setBusy(value){busy=value; for(const id of ['email-open','email-send','email-cancel','account-refresh','email-back']) $(id).disabled=value }
 function resetForm(){ $('email-form').reset(); $('email-form').hidden=true }
 function deny(text){profile=null;resetForm();$('account-body').hidden=true;$('account-loading').hidden=false;$('account-loading').textContent=text;setBusy(false)}
 async function readProfile(c=client){
@@ -36,8 +46,13 @@ function display(p){
  $('account-pending').textContent=pending?'인증 대기 중: '+pending:''
  const url=new URL('./password.html?mode=change',location.href);url.searchParams.set('company',p.company.company_code);$('account-password').href=url.href
  $('account-loading').hidden=true;$('account-body').hidden=false
+ $('account-overview').hidden=emailMode
+ $('email-change-view').hidden=!emailMode
+ $('email-current-value').textContent=p.user.email
+ if(emailMode){$('email-form').hidden=false;$('email-back-actions').hidden=true}
  if(String(p.employee.email||'').toLowerCase().trim()!==p.user.email.toLowerCase().trim()){
    $('email-open').disabled=true
+   if(emailMode){resetForm();$('email-back-actions').hidden=false}
    say('인증 이메일과 사원 이메일이 일치하지 않습니다. 관리자에게 정합성 확인을 요청하십시오.',true)
  } else if(requestedEmail && p.user.email.toLowerCase()===requestedEmail){
    requestedEmail=null;say('이메일 변경 및 현재 회사 사원정보 반영이 완료되었습니다.')
@@ -49,12 +64,14 @@ async function load(){
  catch{deny('유효한 회사 로그인 및 사원 연결이 필요합니다. 포털에서 다시 로그인하십시오.')}
  finally{setBusy(false);if(profile && String(profile.employee.email||'').trim().toLowerCase()!==profile.user.email.trim().toLowerCase())$('email-open').disabled=true}
 }
-$('email-open').addEventListener('click',()=>{if(!profile||busy||signedOut)return; $('email-form').hidden=false;$('account-current-password').focus()})
-$('email-cancel').addEventListener('click',resetForm)
+$('email-open').addEventListener('click',()=>{if(!profile||busy||signedOut||emailMode)return; location.assign(emailUrl.href)})
+function backToAccount(){if(!busy)location.replace(accountUrl.href)}
+$('email-cancel').addEventListener('click',()=>{resetForm();backToAccount()})
+$('email-back').addEventListener('click',backToAccount)
 $('account-refresh').addEventListener('click',load)
 $('account-close').addEventListener('click',()=>{window.close();if(!window.closed)location.replace(portalUrl.href)})
 $('email-form').addEventListener('submit',async e=>{
- e.preventDefault();if(!profile||busy||signedOut)return
+ e.preventDefault();if(!emailMode||!profile||busy||signedOut||$('email-form').hidden)return
  const shown=profile, email=$('account-new-email').value.trim().toLowerCase(), password=$('account-current-password').value
  if(!password || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||email===shown.user.email.trim().toLowerCase()){say('현재와 다른 유효한 이메일 및 현재 비밀번호를 입력하십시오.',true);return}
  if(!window.confirm('이메일 변경 인증을 요청하시겠습니까? 연결된 모든 회사에 적용됩니다.'))return
@@ -71,8 +88,8 @@ $('email-form').addEventListener('submit',async e=>{
    const redirectTo=new URL('./account-email-confirm.html',location.href).href
    const {error:change}=await reauth.auth.updateUser({email},{emailRedirectTo:redirectTo})
    if(change){say('인증 메일 요청에 실패했습니다. 이메일 주소 및 인증 설정을 확인하거나 잠시 후 다시 시도하십시오.',true);return}
-   requestedEmail=email;resetForm()
-   say('이메일 변경 요청이 접수되었습니다. 기존 및 신규 이메일에서 인증을 완료한 뒤 계정정보를 새로고침하십시오.')
+   requestedEmail=email;resetForm();$('email-back-actions').hidden=false
+   say('이메일 변경 요청이 접수되었습니다. 기존 및 신규 이메일에서 인증을 완료한 뒤 내 계정관리에서 계정정보를 새로고침하십시오.')
  }catch{say('계정 상태 확인에 실패했습니다. 포털에서 다시 로그인한 뒤 시도하십시오.',true)}
  finally{$('account-current-password').value='';if(reauth){try{await reauth.auth.signOut({scope:'local'})}catch{ /* non-persisted session */ }}setBusy(false)}
 })
