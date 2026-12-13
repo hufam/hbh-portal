@@ -16,6 +16,7 @@ if (window.name === 'next_erp_portal' && typeof BroadcastChannel !== 'undefined'
 }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
+import { mountAccountPopup } from './account-popup.js?v=20261213-32'
 import { mountSupportApproval } from './support-approval.js?v=20261213-31'
 import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
 let selectedCompany = null
@@ -185,6 +186,7 @@ function showLogin(message = '') {
   authenticated = false
   portalUserId = null
   closeSupportApproval(false)
+  closeAccountPopup(false)
   ++supportGeneration; clearInterval(supportTimer); supportTimer = undefined
   clearDashboards();document.body.classList.remove('portal-ready');
   selectedCompany = null
@@ -356,7 +358,7 @@ async function loadPortal() {
   picker.hidden = true
   async function selectCompany() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
-    if(selectedCompany !== company)closeSupportApproval(false)
+    if(selectedCompany !== company){closeSupportApproval(false);closeAccountPopup(false)}
     selectedCompany = company
     void refreshSupportCount()
     clearDashboards();
@@ -415,14 +417,27 @@ supportApprovalButton.addEventListener('click', () => {
   approvalController = mountSupportApproval({root:supportApprovalHost.firstElementChild,client,code:company.company_code,expectedCompanyId:company.company_id,expectedUserId:portalUserId,onClose:()=>closeSupportApproval(),onAuthLost:()=>closeSupportApproval(false)})
 })
 
+const accountDialog = document.querySelector('#account-popup-dialog')
+const accountHost = document.querySelector('#account-popup-host')
+let accountController = null
+function closeAccountPopup(focus = true) {
+  if(accountController){accountController.dispose();accountController=null}
+  if(accountDialog.open)accountDialog.close()
+  accountHost.replaceChildren()
+  if(focus&&authenticated&&!passwordChangeButton.hidden)passwordChangeButton.focus()
+}
+accountDialog.addEventListener('cancel',e=>{e.preventDefault();if(!accountController?.isBusy())closeAccountPopup()})
+accountDialog.addEventListener('close',()=>{if(!accountDialog.open&&accountController)closeAccountPopup()})
 passwordChangeButton.addEventListener('click', () => {
-  if (!authenticated) { showLogin('로그인이 필요합니다.'); return }
-  if (supportMode || !selectedCompany) return
-  const url = new URL('./account.html', location.href)
-  url.searchParams.set('company', selectedCompany.company_code)
-  const tab = window.open(url.href, 'next_erp_my_account')
-  if (tab) { openedTabs.set('next_erp_my_account', tab); tab.focus() }
-  else setStatus('팝업이 차단되었습니다. 브라우저의 새 탭 허용 설정을 확인하십시오.', true)
+  if (!authenticated || supportMode || !selectedCompany || !portalUserId || accountDialog.open) return
+  accountDialog.showModal()
+  accountController=mountAccountPopup({root:accountHost,client,company:selectedCompany,expectedUserId:portalUserId,onClose:()=>closeAccountPopup(),onAuthLost:()=>closeAccountPopup(false),onPasswordChanged:async()=>{
+    // A successful password change must return to login, not open another portal.
+    closeAccountPopup(false);closeOpenedTabs();sessionStorage.removeItem('next_erp_login_company');sessionStorage.removeItem(companyLoginKey)
+    showLogin('비밀번호가 정상적으로 변경되었습니다. 새 비밀번호로 다시 로그인하십시오.')
+    try{const {error}=await client.auth.signOut();if(error)console.error('Password sign out:',error)}catch(error){console.error('Password sign out:',error)}
+    showLogin('비밀번호가 정상적으로 변경되었습니다. 새 비밀번호로 다시 로그인하십시오.')
+  }})
 })
 
 logoutButton.addEventListener('click', async () => {

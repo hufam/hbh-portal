@@ -3,3 +3,15 @@
 .account-details{display:grid;grid-template-columns:105px minmax(0,1fr);gap:10px 12px;padding:12px 0;margin:0;border-top:1px solid #dbe3ec}.account-details dt{color:#687789;font-size:13px}.account-details dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .account-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-top:1px solid #dbe3ec}.account-row>div{min-width:0}.account-row p{margin:5px 0}.account-value{margin-top:6px;font-size:14px;overflow-wrap:anywhere}.account-row button,.account-button{flex-shrink:0;font:inherit;font-size:13px;padding:9px 12px;border:1px solid #bdc9d6;border-radius:6px;background:white;color:#123d63;text-decoration:none;cursor:pointer}.account-row button:disabled{opacity:.5;cursor:not-allowed}.account-card #email-form{padding:0;margin:0}.email-current{display:grid;gap:6px;border-top:1px solid #dbe3ec;padding:12px 0}.email-current span{font-size:13px;color:#687789}.email-current strong{font-size:14px;overflow-wrap:anywhere}.account-card #account-pending{color:#245f9e;overflow-wrap:anywhere}
 @media(max-width:600px){.account-card{margin:16px 10px;padding:18px}.account-details{grid-template-columns:82px minmax(0,1fr)}.account-row{gap:8px}.account-row button,.account-button{padding:8px}}
+
+/* In-portal card. Standalone recovery/account pages are unchanged. */
+#account-popup-dialog{box-sizing:border-box;width:min(510px,94vw);max-width:94vw;max-height:90vh;max-height:90dvh;margin:auto;padding:24px;background:#fff;color:#203044;overflow:auto;border:1px solid #cbd9e9;border-radius:10px;box-shadow:0 12px 36px #142b4233}
+#account-popup-dialog::backdrop{background:#142b4266}
+#account-popup-dialog .account-popup-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #dbe3ec}
+#account-popup-dialog .account-popup-head h2{font-size:20px;margin:0;color:#123d63}
+#account-popup-dialog .account-popup-head button{font:inherit;font-size:13px;padding:8px 12px;border:1px solid #bdc9d6;border-radius:6px;background:white;color:#123d63;cursor:pointer}
+#account-popup-dialog .account-popup-head button:disabled{opacity:.5;cursor:not-allowed}
+#account-popup-dialog .message:empty{display:none}#account-popup-dialog #ap-pending{color:#245f9e;overflow-wrap:anywhere}
+#account-popup-dialog .account-details,#account-popup-dialog .email-current{border-top:0;padding-top:0}
+#account-popup-dialog input{box-sizing:border-box}#account-popup-dialog .actions{flex-wrap:wrap}
+@media(max-width:600px){#account-popup-dialog{padding:18px}}
