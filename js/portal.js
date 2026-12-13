@@ -16,8 +16,10 @@ if (window.name === 'next_erp_portal' && typeof BroadcastChannel !== 'undefined'
 }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
+import { mountSupportApproval } from './support-approval.js?v=20261213-31'
 import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
 let selectedCompany = null
+let portalUserId = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
 const supportMode = new URLSearchParams(location.search).get('support') === '1'
 const supportRequest = new URLSearchParams(location.search).get('request') || ''
@@ -181,6 +183,8 @@ updateMode()
 
 function showLogin(message = '') {
   authenticated = false
+  portalUserId = null
+  closeSupportApproval(false)
   ++supportGeneration; clearInterval(supportTimer); supportTimer = undefined
   clearDashboards();document.body.classList.remove('portal-ready');
   selectedCompany = null
@@ -334,6 +338,7 @@ async function loadPortal() {
   }
   const scopedCompanies = [allowedCompany]
   authenticated = true
+  portalUserId = user.id
   document.body.classList.add('portal-ready');setSidebar(matchMedia('(max-width:700px)').matches);
   authPanel.hidden = true
   document.querySelector('#portal-content').hidden = false
@@ -351,6 +356,7 @@ async function loadPortal() {
   picker.hidden = true
   async function selectCompany() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
+    if(selectedCompany !== company)closeSupportApproval(false)
     selectedCompany = company
     void refreshSupportCount()
     clearDashboards();
@@ -385,14 +391,28 @@ async function loadPortal() {
   if (supportMode && authenticated) { clearInterval(supportTimer); supportTimer=setInterval(()=>{void checkSupport()},10000); void checkSupport() }
 }
 
+const supportApprovalDialog = document.querySelector('#support-approval-dialog')
+const supportApprovalHost = document.querySelector('#support-approval-host')
+const supportApprovalTemplate = document.querySelector('#support-approval-template')
+let approvalController = null
+function closeSupportApproval(refresh = true) {
+  if (approvalController) { approvalController.dispose(); approvalController = null }
+  if (supportApprovalDialog.open) supportApprovalDialog.close()
+  supportApprovalHost.replaceChildren()
+  if(refresh && authenticated) { void refreshSupportCount(); if(!supportApprovalButton.hidden)supportApprovalButton.focus() }
+}
+supportApprovalDialog.addEventListener('cancel', e => {
+  e.preventDefault()
+  if(!approvalController?.isBusy())closeSupportApproval()
+})
+supportApprovalDialog.addEventListener('close', () => { if(!supportApprovalDialog.open && approvalController)closeSupportApproval() })
 supportApprovalButton.addEventListener('click', () => {
-  if (!authenticated || supportMode || selectedCompany?.user_role !== 'ADMIN' || supportApprovalButton.hidden) return
-  const url = new URL('./support-approval.html',location.href)
-  url.searchParams.set('company',selectedCompany.company_code)
-  const name = 'next_erp_support_approval_' + selectedCompany.company_id
-  const tab = window.open(url.href,name)
-  if(tab){openedTabs.set(name,tab);tab.focus()}
-  else setStatus('팝업이 차단되었습니다.',true)
+  if (!authenticated || supportMode || selectedCompany?.user_role !== 'ADMIN' || supportApprovalButton.hidden || !portalUserId) return
+  if (supportApprovalDialog.open) return
+  const company = selectedCompany
+  supportApprovalHost.replaceChildren(supportApprovalTemplate.content.cloneNode(true))
+  supportApprovalDialog.showModal()
+  approvalController = mountSupportApproval({root:supportApprovalHost.firstElementChild,client,code:company.company_code,expectedCompanyId:company.company_id,expectedUserId:portalUserId,onClose:()=>closeSupportApproval(),onAuthLost:()=>closeSupportApproval(false)})
 })
 
 passwordChangeButton.addEventListener('click', () => {

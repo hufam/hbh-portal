@@ -3,3 +3,15 @@
 
 /* Maintenance UI V2: scoped to approval page. */
 .support-page .support-main{max-width:1480px}.support-page .support-main #message:empty,.support-page .support-main #detail-message:empty{display:none}.support-page .support-main dialog{box-sizing:border-box;width:min(960px,95vw);max-height:90vh;padding:20px 24px}.support-page .support-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:0}.support-field{display:grid;grid-template-columns:106px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid #edf1f6;align-items:start}.support-field-wide{grid-column:1/-1}.support-field-key dd{font-weight:700;color:#173c60}.approval-controls{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:16px}.approval-controls select{width:100%;box-sizing:border-box}.support-main .approval-hint{padding:10px 12px;margin:10px 0;border-left:3px solid #245f9e;background:#f2f6fb;color:#173c60;font-size:13px;line-height:1.5}.support-main .approval-hint.write-warning{border-left-color:#b56a12;background:#fff6e8;color:#824500;font-weight:600}.support-mode{font-weight:600}.support-mode.write-mode{color:#92520a}.support-state{font-weight:600}.support-state.state-pending{color:#a15b0a}.support-state.state-active,.support-state.state-approved{color:#17623c}.support-state.state-end{color:#627488}.support-main .support-summary strong{font-variant-numeric:tabular-nums}.support-main form{margin-top:12px;padding-top:12px}.support-main #audit-section{margin-top:14px}.support-main textarea{box-sizing:border-box}.support-main .support-actions{margin-bottom:4px}@media(max-width:700px){.support-page .support-fields{grid-template-columns:1fr}.support-field{grid-template-columns:95px minmax(0,1fr)}.approval-controls{grid-template-columns:1fr 1fr}.support-page .support-main dialog{padding:14px}}
+
+/* V3: native CARD POP-UP on the existing portal; standalone approval page remains compatible. */
+#support-approval-dialog{box-sizing:border-box;width:min(1380px,94vw);max-width:94vw;max-height:88vh;max-height:88dvh;padding:0;border:1px solid #cbd9e9;border-radius:10px;background:#f3f6fa;color:#203044;overflow:auto;box-shadow:0 12px 36px #142b4233}
+#support-approval-dialog::backdrop{background:#142b4266}
+#support-approval-dialog .support-main{padding:18px 22px;margin:0;max-width:none}
+#support-approval-dialog .support-popup-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #d5e1ee}
+#support-approval-dialog .support-popup-header h2{color:#123d63;margin:0;font-size:21px}
+#support-approval-dialog .support-popup-header p{margin:4px 0 0;color:#627488;font-size:12px}
+#support-approval-dialog .support-card:last-child{margin-bottom:0}
+#support-approval-dialog #content>.support-heading h2{font-size:17px}
+#support-approval-dialog .support-table-wrap{max-width:100%}
+@media(max-width:700px){#support-approval-dialog{width:96vw;max-width:96vw;max-height:92dvh}#support-approval-dialog .support-main{padding:12px}#support-approval-dialog .support-popup-header h2{font-size:18px}}
