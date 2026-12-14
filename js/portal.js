@@ -77,22 +77,66 @@ const logoutButton = document.querySelector('#logout-button')
 const passwordChangeButton = document.querySelector('#password-change-button')
 const supportApprovalButton = document.querySelector('#support-approval-button')
 let supportCountGeneration = 0
+let supportCountExpiryTimer = null
+function hideSupportApprovalButton() {
+  clearTimeout(supportCountExpiryTimer); supportCountExpiryTimer = null
+  supportApprovalButton.hidden = true
+  supportApprovalButton.textContent = '유지보수관리'
+}
+function isOpenSupportRequest(row, now = Date.now()) {
+  if (row.status === 'PENDING') return true
+  if (!['APPROVED', 'ACTIVE'].includes(row.status)) return false
+  const expires = Date.parse(row.expires_at)
+  return Number.isFinite(expires) && expires > now
+}
+function applySupportCount(rows, company, uid) {
+  clearTimeout(supportCountExpiryTimer); supportCountExpiryTimer = null
+  if (!authenticated || supportMode || selectedCompany !== company || portalUserId !== uid || company.user_role !== 'ADMIN') {
+    hideSupportApprovalButton(); return
+  }
+  const now = Date.now()
+  const open = rows.filter(row => isOpenSupportRequest(row, now))
+  const pending = open.filter(row => row.status === 'PENDING').length
+  supportApprovalButton.textContent = pending ? `유지보수관리 (${pending})` : '유지보수관리'
+  supportApprovalButton.hidden = open.length === 0
+  const deadlines = open.filter(row => row.status !== 'PENDING').map(row => Date.parse(row.expires_at))
+  if (deadlines.length) {
+    supportCountExpiryTimer = setTimeout(() => {
+      applySupportCount(rows, company, uid)
+      void refreshSupportCount()
+    }, Math.min(2147483647, Math.max(1, Math.min(...deadlines) - now + 10)))
+  }
+}
 async function refreshSupportCount() {
   const generation = ++supportCountGeneration
-  const company = selectedCompany
-  supportApprovalButton.hidden = true
-  if (!authenticated || supportMode || company?.user_role !== 'ADMIN') return
+  const company = selectedCompany, uid = portalUserId
+  const current = () => generation === supportCountGeneration && selectedCompany === company && portalUserId === uid && authenticated && !supportMode
+  if (!authenticated || supportMode || company?.user_role !== 'ADMIN' || !uid) { hideSupportApprovalButton(); return }
   try {
+    const auth = await client.auth.getUser()
+    if (!current()) return
+    if (auth.error || auth.data?.user?.id !== uid) { hideSupportApprovalButton(); return }
+    const identity = await client.rpc('rpc_my_company_list')
+    if (!current()) return
+    if (identity.error || !Array.isArray(identity.data) || !identity.data.some(c => String(c.company_id) === String(company.company_id) && c.company_code === company.company_code && c.user_role === 'ADMIN')) {
+      hideSupportApprovalButton(); return
+    }
     const {data,error} = await client.rpc('rpc_support_request_query',{p_company_id:company.company_id})
-    if (generation !== supportCountGeneration || selectedCompany !== company || !authenticated) return
-    if (error) return
-    const count = (data || []).filter(r => r.status === 'PENDING').length
-    supportApprovalButton.textContent = count ? `유지보수관리 (${count})` : '유지보수관리'
-    supportApprovalButton.hidden = false
-  } catch { /* fail closed */ }
+    if (!current()) return
+    if (error || !Array.isArray(data) || data.some(r => String(r.company_id) !== String(company.company_id))) { hideSupportApprovalButton(); return }
+    applySupportCount(data, company, uid)
+  } catch { if (current()) hideSupportApprovalButton() }
 }
 window.addEventListener('focus',()=>{void refreshSupportCount()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshSupportCount()})
 setInterval(()=>{if(!document.hidden)void refreshSupportCount()},30000)
+// A notification is only a refresh signal; the DB remains the source of truth.
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const supportCountChannel = new BroadcastChannel('hbh_support_changed_v1')
+    supportCountChannel.onmessage = event => { if (event.data?.type === 'SUPPORT_CHANGED') void refreshSupportCount() }
+  } catch {}
+}
 const userLabel = document.querySelector('#user-label')
 const openedTabs = new Map()
 let client
@@ -205,7 +249,7 @@ function showLogin(message = '') {
   document.querySelector('#portal-content').hidden = true
   logoutButton.hidden = true
   passwordChangeButton.hidden = true
-  supportApprovalButton.hidden = true
+  hideSupportApprovalButton()
   ++supportCountGeneration
   userLabel.textContent = ''
   document.querySelector('#company-select').hidden = true
@@ -369,7 +413,7 @@ async function loadPortal() {
   picker.hidden = true
   async function selectCompany() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
-    if(selectedCompany !== company){closeSupportApproval(false);closeAccountPopup(false)}
+    if(selectedCompany !== company){++supportCountGeneration;hideSupportApprovalButton();closeSupportApproval(false);closeAccountPopup(false)}
     selectedCompany = company
     displaySupportBanner(company)
     void refreshSupportCount()
