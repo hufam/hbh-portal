@@ -77,3 +77,8 @@ body.portal-ready.hbh-brand-page{height:100dvh;min-height:0;overflow:hidden}body
 .system-info-motto{margin:20px 0;padding:12px 0;border-block:1px solid #dbe3ec;color:#123d63;font-size:14px;font-weight:700;letter-spacing:.6px;text-align:center}
 .system-info-support h3{font-size:14px;margin:0 0 10px;color:#123d63}.system-info-support dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}.system-info-support dt{color:#526779}.system-info-support dd{margin:0;overflow-wrap:anywhere}.system-info-support a{color:#245580}.system-info-support a:focus-visible{outline:2px solid #2464a2;outline-offset:2px}
 @media(max-width:400px){.system-info-body{padding:16px}.system-info-identity{gap:10px}.system-info-identity strong{font-size:28px}}
+
+/* Category headers: HR COMP portal visual standard. */
+#portal-sidebar .group > summary{background:#e8eef5;color:#173e5e}
+#portal-sidebar .group[open] > summary{background:#dce7f3}
+#portal-sidebar .group > summary:hover,#portal-sidebar .group > summary:focus-visible{background:#d2e1ef}
