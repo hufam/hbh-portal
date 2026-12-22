@@ -139,6 +139,13 @@ if (typeof BroadcastChannel !== 'undefined') {
 }
 const userLabel = document.querySelector('#user-label')
 const openedTabs = new Map()
+const operationGuideButton=document.querySelector('#operation-guide-button')
+operationGuideButton.addEventListener('click',()=>{
+ if(!authenticated||!selectedCompany)return
+ if(supportMode&&Date.parse(selectedCompany.expires_at)<=Date.now()){lockSupport('유지보수 허용기간이 만료되었습니다.');return}
+ const url=new URL('./operation-guide.html',location.href);url.searchParams.set('company',selectedCompany.company_id);url.searchParams.set('code',selectedCompany.company_code);if(supportMode){url.searchParams.set('support','1');url.searchParams.set('request',supportRequest)}
+ const name='hbh_operation_guide_'+selectedCompany.company_id+(supportMode?'_'+supportRequest:'');const tab=window.open(url.href,name);if(tab){openedTabs.set(name,tab);tab.focus()}else setStatus('팝업 차단 설정을 확인하십시오.',true)
+})
 let client
 let authenticated = false
 const definitions=[['odashboard','operation','업무 Dashboard'],['mdashboard','management','경영 Dashboard']];
@@ -238,6 +245,8 @@ updateMode()
 
 function showLogin(message = '') {
   authenticated = false
+  operationGuideButton.hidden=true
+  closeOpenedTabs()
   portalUserId = null
   closeSupportApproval(false)
   closeAccountPopup(false)
@@ -411,6 +420,7 @@ async function loadPortal() {
     const company = scopedCompanies.find(c => String(c.company_id) === picker.value)
     if(selectedCompany !== company){++supportCountGeneration;hideSupportApprovalButton();closeSupportApproval(false);closeAccountPopup(false)}
     selectedCompany = company
+    operationGuideButton.hidden=false
     displaySupportBanner(company)
     void refreshSupportCount()
     clearDashboards();
