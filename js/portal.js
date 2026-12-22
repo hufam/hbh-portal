@@ -18,7 +18,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js'
 import { mountAccountPopup } from './account-popup.js?v=20261213-32'
 import { mountSupportApproval } from './support-approval.js?v=20261213-33'
-import { modules, moduleUrl } from './menu-config.js?v=20261210-1'
+import { buildMenuRows } from './menu-config.js?v=20261222-admin-v1'
 let selectedCompany = null
 let portalUserId = null
 const requestedCompany = (new URLSearchParams(location.search).get('company') || '').trim().toUpperCase()
@@ -188,12 +188,12 @@ function setDashboards(rows) {
     section.className = 'group dashboard-group'
     section.open = true
     const heading = document.createElement('summary')
-    heading.textContent = 'Dashboard'
+    heading.textContent = dashboards.values().next().value.web_group
     section.append(heading)
     const list = document.createElement('div')
     list.className = 'items'
-    for (const [id, , label] of definitions) {
-      if (!dashboards.has(id)) continue
+    for (const [id, row] of dashboards) {
+      const label = row.menu_name
       const wrapper = document.createElement('label')
       wrapper.className = 'dashboard-choice'
       const choice = document.createElement('input')
@@ -320,12 +320,8 @@ function renderMenus(rows) {
     if (!grouped.has(row.web_group)) grouped.set(row.web_group, [])
     grouped.get(row.web_group).push(row)
   }
-  // 그룹 순서는 현행 포털 순서로 유지; 새로운 그룹은 뒤에 표시합니다.
-  const order = ['영업관리', '재고관리', '구매관리', '생산관리', '품질관리', '설비관리', '대금·마감', '기준정보', '운영·경영', '시스템관리']
-  const names = [...grouped.keys()].sort((a,b) => {
-    const ai = order.indexOf(a), bi = order.indexOf(b)
-    return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.localeCompare(b, 'ko')
-  })
+  const names = [...grouped.keys()].sort((a,b) =>
+    Math.min(...grouped.get(a).map(r => r.web_sort_order)) - Math.min(...grouped.get(b).map(r => r.web_sort_order)) || a.localeCompare(b, 'ko'))
   for (const groupName of names) {
     const section = document.createElement('details')
     section.className = 'group'
@@ -438,11 +434,10 @@ async function loadPortal() {
       console.error('Portal employee lookup:', error)
     })
     }
-    const { data, error } = await client.rpc('rpc_next_company_module_list', {p_company_id: company.company_id})
+    const { data, error } = await client.rpc('rpc_next_portal_module_list', {p_company_id: company.company_id})
     if (selectedCompany !== company || !authenticated) return
     if (error) { setStatus('회사별 메뉴 조회 실패', true); return }
-    const allowed = new Set((data || []).map(r => r.module_code))
-    renderMenus(modules.filter(m => allowed.has(m[0]) && (!supportMode || m[0]!=='employee')).map(([id, name, group, ready = true], i) => ({menu_id:i, menu_code:id, menu_name:name, web_group:group, web_url:ready ? moduleUrl(id, company.company_id) + (supportMode ? '&support=1&request='+encodeURIComponent(supportRequest) : '') : null, web_enabled_yn:ready ? 'Y' : 'N', web_sort_order:i})))
+    renderMenus(buildMenuRows(data || [], company.company_id, supportMode, supportRequest))
   }
   picker.onchange = () => { void selectCompany() }
   await selectCompany()
